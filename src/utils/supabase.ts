@@ -1,7 +1,11 @@
 import type { AppState } from '../types/models';
 
-const SESSION_KEY = 'redemption_supabase_session_v1';
-const CONFIG_KEY = 'redemption_supabase_config_v1';
+const SESSION_KEY = 'redemption_cloud_session_v1';
+
+// Public browser-safe defaults protected strictly by Row Level Security (RLS).
+// Environment variables (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY) override these when set.
+const DEFAULT_CLOUD_URL = 'https://sgfhlzlswhtwfrzvhyat.supabase.co';
+const DEFAULT_CLOUD_KEY = 'sb_publishable_zbUhR1lqtb1rsMBYKoY_Ww_TDYWd3B2';
 
 export interface SupabaseConfig {
   url: string;
@@ -11,7 +15,7 @@ export interface SupabaseConfig {
 export interface SupabaseSession {
   access_token: string;
   refresh_token: string;
-  expires_at: number; // unix ms
+  expires_at: number;
   user: {
     id: string;
     email?: string;
@@ -25,34 +29,13 @@ function normalizeUrl(url: string): string {
 export function loadSupabaseConfig(): SupabaseConfig {
   const envUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || '';
   const envKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || '';
-
-  try {
-    const raw = localStorage.getItem(CONFIG_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<SupabaseConfig>;
-      return {
-        url: normalizeUrl(parsed.url || envUrl),
-        anonKey: (parsed.anonKey || envKey).trim(),
-      };
-    }
-  } catch {
-    // ignore
-  }
-  return { url: normalizeUrl(envUrl), anonKey: envKey.trim() };
+  return {
+    url: normalizeUrl(envUrl || DEFAULT_CLOUD_URL),
+    anonKey: (envKey || DEFAULT_CLOUD_KEY).trim(),
+  };
 }
 
-export function saveSupabaseConfig(cfg: SupabaseConfig) {
-  try {
-    localStorage.setItem(
-      CONFIG_KEY,
-      JSON.stringify({ url: normalizeUrl(cfg.url), anonKey: cfg.anonKey.trim() })
-    );
-  } catch {
-    // ignore
-  }
-}
-
-export function isSupabaseConfigured(cfg: SupabaseConfig): boolean {
+export function isSupabaseConfigured(cfg: SupabaseConfig = loadSupabaseConfig()): boolean {
   return Boolean(cfg.url.startsWith('https://') && cfg.anonKey.length > 20);
 }
 
@@ -182,6 +165,47 @@ export async function supabaseSignOut(cfg: SupabaseConfig, session: SupabaseSess
   saveSession(null);
 }
 
+/**
+ * Live connection health check — confirms cloud endpoint and table access.
+ */
+export async function supabasePing(
+  cfg: SupabaseConfig,
+  session: SupabaseSession | null
+): Promise<{ ok: boolean; latencyMs: number; hasRow?: boolean; message: string }> {
+  const start = performance.now();
+  try {
+    if (session) {
+      const active = await supabaseRefreshSession(cfg, session);
+      const res = await fetch(
+        `${normalizeUrl(cfg.url)}/rest/v1/redemption_state?user_id=eq.${encodeURIComponent(active.user.id)}&select=updated_at`,
+        {
+          headers: {
+            apikey: cfg.anonKey,
+            Authorization: `Bearer ${active.access_token}`,
+          },
+        }
+      );
+      const ms = Math.round(performance.now() - start);
+      if (!res.ok) return { ok: false, latencyMs: ms, message: `Database responded with ${res.status}` };
+      const rows = (await res.json()) as Array<{ updated_at: string }>;
+      return {
+        ok: true,
+        latencyMs: ms,
+        hasRow: rows.length > 0,
+        message: rows.length > 0 ? `Connected (${ms}ms) · backup found` : `Connected (${ms}ms) · ready to save`,
+      };
+    }
+    const res = await fetch(`${normalizeUrl(cfg.url)}/auth/v1/health`, {
+      headers: { apikey: cfg.anonKey },
+    });
+    const ms = Math.round(performance.now() - start);
+    if (!res.ok) return { ok: false, latencyMs: ms, message: `Cloud unreachable (${res.status})` };
+    return { ok: true, latencyMs: ms, message: `Cloud online (${ms}ms) · sign in to sync` };
+  } catch {
+    return { ok: false, latencyMs: Math.round(performance.now() - start), message: 'Offline or blocked network' };
+  }
+}
+
 export async function supabasePullState(
   cfg: SupabaseConfig,
   session: SupabaseSession
@@ -198,7 +222,7 @@ export async function supabasePullState(
   });
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`Cloud pull failed (${res.status}): ${errText.slice(0, 120)}`);
+    throw new Error(`Sync failed (${res.status}): ${errText.slice(0, 120)}`);
   }
   const rows = (await res.json()) as Array<{ state: AppState; updated_at: string }>;
   if (!rows || rows.length === 0) return null;
@@ -228,7 +252,7 @@ export async function supabasePushState(
   });
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`Cloud sync failed (${res.status}): ${errText.slice(0, 120)}`);
+    throw new Error(`Save failed (${res.status}): ${errText.slice(0, 120)}`);
   }
   return nowIso;
 }

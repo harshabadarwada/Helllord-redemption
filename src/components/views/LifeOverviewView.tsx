@@ -93,17 +93,50 @@ export const LifeOverviewView: React.FC<LifeOverviewViewProps> = ({ onNavigate }
         </button>
       </header>
 
-      {/* 2027 Progress Hero — ultra clean hairline */}
-      <section className="space-y-4">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <div className="text-[11px] font-medium tracking-[0.08em] text-[#71717A] uppercase">
-              {activeYear} Progress
+      {/* 2027 Progress Hero — animated eclipse arc */}
+      <section className="stagger-1 space-y-5">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="relative flex h-[64px] w-[64px] shrink-0 items-center justify-center">
+              <div
+                className="animate-glow-breath pointer-events-none absolute inset-0 rounded-full blur-xl"
+                style={{ backgroundColor: '#F4F4F5' }}
+              />
+              <svg viewBox="0 0 64 64" className="relative h-[64px] w-[64px] -rotate-90">
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="26"
+                  fill="none"
+                  stroke="rgba(160,160,170,0.16)"
+                  strokeWidth="3.5"
+                />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="26"
+                  fill="none"
+                  stroke="var(--text)"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeDasharray={2 * Math.PI * 26}
+                  strokeDashoffset={2 * Math.PI * 26 * (1 - Math.max(0.02, yearProgress.percent / 100))}
+                  style={{ transition: 'stroke-dashoffset 1000ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+                />
+              </svg>
+              <span className="tabular absolute text-[11px] font-semibold text-[#F4F4F5]">
+                {yearProgress.status === 'upcoming' ? `D0` : `D${yearProgress.day}`}
+              </span>
             </div>
-            <div className="tabular mt-1 text-[34px] leading-none font-semibold tracking-[-0.04em] text-[#F4F4F5]">
-              {yearProgress.status === 'upcoming'
-                ? `T-${yearProgress.daysUntilStart}d`
-                : `${yearProgress.percent}%`}
+            <div>
+              <div className="text-[11px] font-medium tracking-[0.08em] text-[#71717A] uppercase">
+                {activeYear} Progress
+              </div>
+              <div className="tabular mt-0.5 text-[34px] leading-none font-semibold tracking-[-0.04em] text-[#F4F4F5]">
+                {yearProgress.status === 'upcoming'
+                  ? `T-${yearProgress.daysUntilStart}d`
+                  : `${yearProgress.percent}%`}
+              </div>
             </div>
           </div>
           <div className="text-right">
@@ -147,7 +180,7 @@ export const LifeOverviewView: React.FC<LifeOverviewViewProps> = ({ onNavigate }
       </section>
 
       {/* Two Completely Separate Spaces */}
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <section className="stagger-2 grid grid-cols-1 gap-4 md:grid-cols-2">
         <SpaceSummaryPanel
           title="Work"
           subtitle="Career, ventures, output & work finance"
@@ -338,7 +371,7 @@ const SpaceSummaryPanel: React.FC<SpaceSummaryPanelProps> = ({
   onOpen,
   onQuickJump,
 }) => (
-  <div className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111114] p-5 transition hover:border-white/14">
+  <div className="card-elevate flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111114] p-5">
     <div>
       <button type="button" onClick={onOpen} className="group flex w-full items-start justify-between text-left">
         <div>

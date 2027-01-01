@@ -364,23 +364,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       />
 
       {/* Google Calendar Integration */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#111114] p-5">
+      <section className="card-elevate flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#111114] p-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-[12px] font-medium tracking-[0.06em] text-[#71717A] uppercase">
             <Calendar className="h-3.5 w-3.5" />
-            Google Calendar Link
+            Google Calendar
           </div>
           <p className="text-[13px] text-[#A1A1AA]">
             {gcalConnected
-              ? 'Connected — events and weekly fixed slots can auto-sync.'
-              : 'Export .ics instantly or link your free Google OAuth Client ID for two-way sync.'}
+              ? 'Connected — events and weekly fixed slots auto-sync.'
+              : '1-tap export to Google & Apple Calendar, or connect live sync.'}
           </p>
         </div>
         <button type="button" onClick={() => setGcalOpen(true)} className="btn-ghost text-[13px] text-[#F4F4F5]">
           <span
             className={`h-1.5 w-1.5 rounded-full ${gcalConnected ? 'bg-[#A9BCA9]' : 'bg-[#52525B]'}`}
           />
-          {gcalConnected ? 'Manage Sync' : 'Set up GCal'}
+          {gcalConnected ? 'Manage' : 'Connect'}
         </button>
       </section>
 

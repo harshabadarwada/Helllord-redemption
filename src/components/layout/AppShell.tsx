@@ -22,6 +22,7 @@ import type { AppTheme, NavTab, ViewSpace } from '../../types/models';
 import { useAppStore } from '../../store/useAppStore';
 import { Segmented } from '../ui/Segmented';
 import { Sheet } from '../ui/Sheet';
+import { AmbientCanvas } from '../ui/AmbientCanvas';
 
 interface AppShellProps {
   space: ViewSpace;
@@ -92,7 +93,8 @@ export const AppShell: React.FC<AppShellProps> = ({
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#09090B] text-[#F4F4F5]">
+    <div className="relative min-h-[100dvh] bg-[#09090B] text-[#F4F4F5]">
+      <AmbientCanvas accent={accent} />
       {/* Desktop Sidebar */}
       <aside className="hairline-r fixed inset-y-0 left-0 z-30 hidden w-[260px] flex-col bg-[#0B0B0E] px-4 py-6 lg:flex">
         {/* Brand */}
@@ -248,7 +250,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       </header>
 
       {/* Main Content */}
-      <main className="lg:pl-[260px]">
+      <main className="relative z-10 lg:pl-[260px]">
         <div className="mx-auto min-h-[calc(100dvh-110px)] max-w-[920px] px-4 pt-6 pb-[calc(104px+var(--safe-bottom))] sm:px-6 lg:min-h-[100dvh] lg:px-10 lg:py-10">
           {children}
         </div>
