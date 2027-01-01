@@ -260,7 +260,8 @@ export const DiaryView: React.FC = () => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search diary..."
-            className="field py-2 pl-8 text-[12.5px]"
+            style={{ paddingLeft: 34 }}
+            className="field py-2 text-[12.5px]"
           />
         </div>
       </div>
