@@ -16,6 +16,7 @@ import { AppShell } from './components/layout/AppShell';
 import { QuickAddSheet } from './components/layout/QuickAddSheet';
 import { Toast } from './components/ui/Toast';
 import { StatusDashboardView } from './components/views/StatusDashboardView';
+import { DiaryView } from './components/views/DiaryView';
 import { TodayView } from './components/views/TodayView';
 import { CalendarView } from './components/views/CalendarView';
 import { GoalsView } from './components/views/GoalsView';
@@ -181,7 +182,7 @@ function AppInner() {
   const handleSpaceChange = (next: ViewSpace) => {
     setSpace(next);
     if (next === 'life') {
-      if (!['overview', 'calendar', 'settings'].includes(tab)) {
+      if (!['overview', 'diary', 'calendar', 'settings'].includes(tab)) {
         setTab('overview');
       }
     } else if (tab === 'overview') {
@@ -214,6 +215,7 @@ function AppInner() {
         />
       );
     }
+    if (tab === 'diary') return <DiaryView />;
     if (tab === 'calendar') {
       return <CalendarView space={space} onQuickAddForDate={openQuickForDate} />;
     }

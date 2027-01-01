@@ -68,6 +68,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     space === 'life'
       ? [
           { id: 'overview', label: 'Status', icon: Compass },
+          { id: 'diary', label: 'Diary', icon: BookOpen },
           { id: 'calendar', label: 'Calendar', icon: Calendar },
           { id: 'settings', label: 'Settings', icon: Settings },
         ]
@@ -267,16 +268,16 @@ export const AppShell: React.FC<AppShellProps> = ({
             <>
               <MobileTab
                 active={tab === 'overview'}
-                label="Overview"
+                label="Status"
                 icon={<LayoutGrid className="h-5 w-5" />}
                 onClick={() => navigate('overview')}
                 accent={accent}
               />
               <MobileTab
-                active={tab === 'calendar'}
-                label="Calendar"
-                icon={<Calendar className="h-5 w-5" />}
-                onClick={() => navigate('calendar')}
+                active={tab === 'diary'}
+                label="Diary"
+                icon={<BookOpen className="h-5 w-5" />}
+                onClick={() => navigate('diary')}
                 accent={accent}
               />
               <div className="flex justify-center">

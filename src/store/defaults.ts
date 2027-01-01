@@ -1,6 +1,6 @@
 import type { AppState, SpaceData } from '../types/models';
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 export const MAX_REVIVES = 3;
 
 export function createEmptySpaceData(): SpaceData {
@@ -45,6 +45,7 @@ export function createInitialState(): AppState {
       quoteReminderTime: '07:00',
       revivesUsed: 0,
       reviveHistory: [],
+      defaultWeekWorkMode: { 1: 'office', 2: 'office', 3: 'office', 4: 'wfh', 5: 'wfh' },
       googleCalendar: {
         clientId: '',
         workCalendarId: 'primary',
@@ -94,6 +95,8 @@ export function createInitialState(): AppState {
       workouts: [],
       runs: [],
     },
+    workModeLogs: {},
+    endOfDayLogs: {},
   };
 }
 

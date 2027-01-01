@@ -29,6 +29,10 @@ function mergeWithDefaults(raw: Partial<AppState> | null | undefined): AppState 
       quoteReminderTime: raw.settings?.quoteReminderTime || base.settings.quoteReminderTime,
       revivesUsed: Math.min(3, Math.max(0, Number(raw.settings?.revivesUsed) || 0)),
       reviveHistory: Array.isArray(raw.settings?.reviveHistory) ? raw.settings.reviveHistory : [],
+      defaultWeekWorkMode: {
+        ...base.settings.defaultWeekWorkMode,
+        ...raw.settings?.defaultWeekWorkMode,
+      },
       googleCalendar: {
         ...base.settings.googleCalendar,
         ...raw.settings?.googleCalendar,
@@ -120,6 +124,8 @@ function mergeWithDefaults(raw: Partial<AppState> | null | undefined): AppState 
       workouts: Array.isArray(raw.personal?.workouts) ? raw.personal.workouts : [],
       runs: Array.isArray(raw.personal?.runs) ? raw.personal.runs : [],
     },
+    workModeLogs: raw.workModeLogs && typeof raw.workModeLogs === 'object' ? raw.workModeLogs : {},
+    endOfDayLogs: raw.endOfDayLogs && typeof raw.endOfDayLogs === 'object' ? raw.endOfDayLogs : {},
   };
 }
 

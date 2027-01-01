@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  BookOpen,
   Clock,
   Dumbbell,
   FileText,
@@ -13,7 +14,7 @@ import {
   Target,
   Wallet,
 } from 'lucide-react';
-import type { NavTab, ViewSpace } from '../../types/models';
+import type { DomainSpace, NavTab, ViewSpace } from '../../types/models';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_REVIVES } from '../../store/defaults';
 import {
@@ -24,12 +25,13 @@ import {
   getYearProgress,
   toDateKey,
 } from '../../utils/dates';
-import { computeSpaceSnapshot } from '../../utils/metrics';
+import { computeGoalProgress, computeSpaceSnapshot } from '../../utils/metrics';
 import { computeGymExerciseTargets, computeHunterRPG, computeNextRunTarget } from '../../utils/rpg';
 import { getSeasonPalette } from '../../utils/seasons';
 import { getLentRemaining } from '../finance/LentTrackerSection';
 import { GrowthCore, type CoreMomentum } from '../ui/GrowthCore';
 import { DailyQuoteCard } from '../ui/DailyQuoteCard';
+import { WorkModeStrip } from '../daily/WorkModeStrip';
 import { SystemRadar } from '../ui/SystemRadar';
 import { CompletionGraph } from '../ui/CompletionGraph';
 import { MoneyFlowGraph } from '../ui/MoneyFlowGraph';
@@ -46,11 +48,13 @@ export const StatusDashboardView: React.FC<StatusDashboardViewProps> = ({
   onNavigate,
   onQuickAdd,
 }) => {
-  const { state, getAccentColor, useRevive } = useAppStore();
+  const { state, getAccentColor, useRevive, addGoal, updateGoal, notify } = useAppStore();
   const [reportOpen, setReportOpen] = useState(false);
   const [reviveOpen, setReviveOpen] = useState(false);
   const [reviveDate, setReviveDate] = useState(addDays(toDateKey(), -1));
   const [reviveReason, setReviveReason] = useState('');
+  const [targetTitle, setTargetTitle] = useState('');
+  const [targetSpace, setTargetSpace] = useState<DomainSpace>('personal');
 
   const todayKey = toDateKey();
   const yesterdayKey = addDays(todayKey, -1);
@@ -145,8 +149,34 @@ export const StatusDashboardView: React.FC<StatusDashboardViewProps> = ({
 
   const ranToday = (state.personal.runs || []).some((r) => r.date === todayKey);
   const trainedToday = state.personal.workouts.some((w) => w.date === todayKey);
+  const eodToday = state.endOfDayLogs[todayKey];
+  const eodSealed = Boolean(eodToday && eodToday.things.every((t) => t.trim().length > 0));
   const totalHabitsToday = workSnap.activeHabitsCount + personalSnap.activeHabitsCount;
   const doneHabitsToday = workSnap.habitsDoneToday + personalSnap.habitsDoneToday;
+
+  const yearTargets = useMemo(() => {
+    return [
+      ...state.work.goals.filter((g) => g.year === activeYear).map((g) => ({ ...g, space: 'work' as const })),
+      ...state.personal.goals.filter((g) => g.year === activeYear).map((g) => ({ ...g, space: 'personal' as const })),
+    ].sort((a, b) => (a.status === 'completed' ? 1 : b.status === 'completed' ? -1 : computeGoalProgress(b) - computeGoalProgress(a)));
+  }, [state.work.goals, state.personal.goals, activeYear]);
+
+  const handlePushTarget = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = targetTitle.trim();
+    if (!clean) return;
+    const catId = state.settings.categories[targetSpace][0]?.id || '';
+    addGoal(targetSpace, {
+      title: clean,
+      categoryId: catId,
+      year: activeYear,
+      status: 'active',
+      milestones: [],
+      manualProgress: 0,
+    });
+    setTargetTitle('');
+    notify(`[ SYSTEM ] 2027 Target locked into ${targetSpace}`);
+  };
 
   // Daily scaling momentum: scales UP when winning today, DOWN on missed yesterday (unless revived)
   const yesterdayProtected = state.settings.reviveHistory.some((r) => r.date === yesterdayKey);
@@ -204,14 +234,24 @@ export const StatusDashboardView: React.FC<StatusDashboardViewProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setReportOpen(true)}
-          className="btn-ghost px-3.5 py-2 text-[12px] text-[#F4F4F5]"
-        >
-          <FileText className="h-3.5 w-3.5" />
-          {activeYear} Report
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('life', 'diary')}
+            className="btn-ghost px-3.5 py-2 text-[12px] text-[#F4F4F5]"
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            Diary
+          </button>
+          <button
+            type="button"
+            onClick={() => setReportOpen(true)}
+            className="btn-ghost px-3.5 py-2 text-[12px] text-[#F4F4F5]"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            {activeYear} Report
+          </button>
+        </div>
       </header>
 
       {/* HERO: Hunter Growth Core + Level/Rank + Radar */}
@@ -338,6 +378,112 @@ export const StatusDashboardView: React.FC<StatusDashboardViewProps> = ({
       {/* Daily 365 Morning Quote Card */}
       <DailyQuoteCard accent={accent} />
 
+      {/* Constant Mon–Fri Work Mode (Office / WFH / Leave) */}
+      <WorkModeStrip dateKey={todayKey} compact={false} />
+
+      {/* 2027 TARGETS — Push & Track right on Dashboard */}
+      <section className="sys-panel space-y-4 rounded-2xl p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2 text-[10.5px] font-bold tracking-[0.12em] uppercase" style={{ color: accent }}>
+              <Target className="h-3.5 w-3.5" />
+              2027 Targets · Push &amp; Track
+            </div>
+            <p className="mt-0.5 text-[12px] text-[#71717A]">
+              Push a new target or bump progress directly from your main dashboard.
+            </p>
+          </div>
+          <span className="tabular text-[11.5px] font-semibold text-[#A1A1AA]">
+            {yearTargets.filter((g) => g.status === 'completed').length} / {yearTargets.length} done
+          </span>
+        </div>
+
+        <form onSubmit={handlePushTarget} className="flex flex-wrap gap-2">
+          <select
+            value={targetSpace}
+            onChange={(e) => setTargetSpace(e.target.value as DomainSpace)}
+            aria-label="Target space"
+            className="rounded-xl border border-white/[0.1] bg-[#141418] px-3 py-2 text-[12.5px] font-medium text-[#E4E4E7] outline-none"
+          >
+            <option value="personal" className="bg-[#0A1222]">Personal</option>
+            <option value="work" className="bg-[#0A1222]">Work</option>
+          </select>
+          <input
+            value={targetTitle}
+            onChange={(e) => setTargetTitle(e.target.value)}
+            placeholder="Push a new 2027 target..."
+            className="field flex-1 py-2 text-[13.5px]"
+          />
+          <button type="submit" disabled={!targetTitle.trim()} className="btn-primary px-4 py-2 text-[13px]">
+            <Plus className="h-4 w-4" />
+            Push
+          </button>
+        </form>
+
+        {yearTargets.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-white/[0.08] px-4 py-5 text-center text-[12.5px] text-[#71717A]">
+            No 2027 targets yet — push your first target above to track it live all year.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {yearTargets.slice(0, 6).map((goal) => {
+              const pct = computeGoalProgress(goal);
+              const gAccent = goal.space === 'work' ? workAccent : personalAccent;
+              const hasNumeric = typeof goal.targetValue === 'number' && goal.targetValue > 0;
+              return (
+                <div
+                  key={goal.id}
+                  className="space-y-2 rounded-xl border border-white/[0.08] bg-[#141418] p-3.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(goal.space, 'goals')}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <div className="text-[10px] font-bold tracking-[0.06em] uppercase" style={{ color: gAccent }}>
+                        {goal.space}
+                      </div>
+                      <div className={`truncate text-[13.5px] font-semibold ${goal.status === 'completed' ? 'text-[#71717A] line-through' : 'text-[#F4F4F5]'}`}>
+                        {goal.title}
+                      </div>
+                    </button>
+                    <span className="tabular text-[13px] font-bold text-[#F4F4F5]">{pct}%</span>
+                  </div>
+                  <ProgressBar value={pct} color={gAccent} height={3} />
+                  {goal.status !== 'completed' && (
+                    <div className="flex items-center justify-between pt-0.5">
+                      <span className="tabular text-[11px] text-[#71717A]">
+                        {hasNumeric ? `${goal.currentValue ?? 0} / ${goal.targetValue} ${goal.unit || ''}` : 'Manual progress'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (hasNumeric) {
+                            updateGoal(goal.space, goal.id, {
+                              currentValue: (goal.currentValue ?? 0) + 1,
+                            });
+                          } else {
+                            const next = Math.min(100, (goal.manualProgress ?? 0) + 10);
+                            updateGoal(goal.space, goal.id, {
+                              manualProgress: next,
+                              status: next >= 100 ? 'completed' : 'active',
+                            });
+                          }
+                        }}
+                        className="rounded-md border border-white/[0.12] px-2 py-0.5 text-[10.5px] font-semibold text-[#F4F4F5] hover:border-white/25"
+                      >
+                        {hasNumeric ? '+1' : '+10%'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       {/* Happy-Path Quick Launchers */}
       <section className="stagger-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <ActionTile
@@ -439,6 +585,18 @@ export const StatusDashboardView: React.FC<StatusDashboardViewProps> = ({
               done={workSnap.todayTasksCount > 0 && workSnap.todayTasksDone === workSnap.todayTasksCount}
               accent={workAccent}
               onClick={() => onNavigate('work', 'today')}
+            />
+            <QuestRow
+              title="End of Day · 3 Things Covered"
+              sub={
+                eodSealed
+                  ? 'Day sealed in your personal diary'
+                  : 'Write 3 things you covered today before sleeping'
+              }
+              reward="+30 XP"
+              done={eodSealed}
+              accent={accent}
+              onClick={() => onNavigate('life', 'diary')}
             />
           </div>
         </section>

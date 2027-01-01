@@ -11,6 +11,7 @@ export type NavTab =
   | 'finances'
   | 'logs'
   | 'reviews'
+  | 'diary'
   | 'settings';
 
 export type PriorityLevel = 'high' | 'medium' | 'low';
@@ -297,6 +298,16 @@ export type AppTheme = 'system' | 'espresso' | 'slate' | 'obsidian' | 'paper';
 export type SeasonId = 'winter' | 'spring' | 'summer' | 'autumn';
 export type SeasonMode = 'auto' | SeasonId;
 
+export type WorkMode = 'office' | 'wfh' | 'leave';
+
+export interface EndOfDayEntry {
+  date: string; // YYYY-MM-DD
+  things: [string, string, string];
+  note?: string;
+  mood?: number; // 1-5
+  updatedAt: string;
+}
+
 export interface ReviveEntry {
   id: string;
   date: string; // YYYY-MM-DD protected date
@@ -321,6 +332,7 @@ export interface AppSettings {
   quoteReminderTime: string; // HH:mm e.g. '07:00'
   revivesUsed: number; // max 3 for 2027
   reviveHistory: ReviveEntry[];
+  defaultWeekWorkMode: Record<number, WorkMode>; // 1=Mon..5=Fri
   googleCalendar: GoogleCalendarSettings;
   categories: {
     work: Category[];
@@ -363,4 +375,6 @@ export interface AppState {
   settings: AppSettings;
   work: SpaceData;
   personal: SpaceData & PersonalExtras;
+  workModeLogs: Record<string, WorkMode>; // YYYY-MM-DD -> office | wfh | leave
+  endOfDayLogs: Record<string, EndOfDayEntry>; // YYYY-MM-DD -> 3 things covered + diary note
 }

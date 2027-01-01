@@ -60,6 +60,9 @@ export function computeHunterRPG(state: AppState, todayKey: string = toDateKey()
     state.personal.projects.filter((p) => p.status === 'done').length;
 
   const reviewsCount = state.work.reviews.length + state.personal.reviews.length;
+  const sealedDaysCount = Object.values(state.endOfDayLogs || {}).filter((e) =>
+    e.things.every((t) => t.trim().length > 0)
+  ).length;
 
   const totalSaved = state.personal.transactions
     .filter((t) => t.type === 'savings')
@@ -90,6 +93,7 @@ export function computeHunterRPG(state: AppState, todayKey: string = toDateKey()
       goalsDone * 120 +
       projectsDone * 100 +
       reviewsCount * 40 +
+      sealedDaysCount * 30 +
       (totalSaved > 0 ? 30 : 0)
   );
 

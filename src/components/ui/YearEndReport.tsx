@@ -103,6 +103,13 @@ export const YearEndReport: React.FC<YearEndReportProps> = ({ space, year }) => 
     const yBody = includePersonal
       ? state.personal.bodyLogs.filter((b) => getYearFromKey(b.date) === targetYear)
       : [];
+    const yRuns = includePersonal
+      ? (state.personal.runs || []).filter((r) => getYearFromKey(r.date) === targetYear)
+      : [];
+    const runKm = Math.round(yRuns.reduce((s, r) => s + r.distanceKm, 0) * 100) / 100;
+    const sealedDays = Object.values(state.endOfDayLogs || {}).filter(
+      (e) => getYearFromKey(e.date) === targetYear && e.things.every((t) => t.trim().length > 0)
+    ).length;
     const sleepVals = yBody.map((b) => b.sleepHours).filter((v): v is number => typeof v === 'number');
     const calVals = yBody.map((b) => b.calories).filter((v): v is number => typeof v === 'number');
     const protVals = yBody.map((b) => b.proteinGrams).filter((v): v is number => typeof v === 'number');
@@ -129,6 +136,9 @@ export const YearEndReport: React.FC<YearEndReportProps> = ({ space, year }) => 
       skillBreakdown: Array.from(skillMap.entries()).sort((a, b) => b[1].minutes - a[1].minutes || b[1].sessions - a[1].sessions),
       workoutCount: yWorkouts.length,
       workoutHours: Math.round((totalWorkoutMinutes / 60) * 10) / 10,
+      runCount: yRuns.length,
+      runKm,
+      sealedDays,
       workoutByType: Array.from(workoutByType.entries()).sort((a, b) => b[1].count - a[1].count),
       avgSleep: avg(sleepVals),
       avgCalories: avg(calVals),
@@ -245,8 +255,8 @@ export const YearEndReport: React.FC<YearEndReportProps> = ({ space, year }) => 
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Metric label="Workouts" value={`${report.workoutCount} (${report.workoutHours}h)`} />
-            <Metric label="Avg sleep" value={report.avgSleep !== null ? `${report.avgSleep}h` : '—'} />
-            <Metric label="Avg protein" value={report.avgProtein !== null ? `${report.avgProtein}g` : '—'} />
+            <Metric label="Running" value={`${report.runCount} (${report.runKm} km)`} />
+            <Metric label="Diary sealed (3/3)" value={String(report.sealedDays)} />
             <Metric
               label="Latest weight"
               value={report.latestWeight !== null ? `${report.latestWeight} ${state.settings.weightUnit}` : '—'}

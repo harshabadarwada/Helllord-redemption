@@ -6,6 +6,7 @@ import type {
   Category,
   DailyBodyLog,
   DomainSpace,
+  EndOfDayEntry,
   FinancialGoal,
   Goal,
   GoogleCalendarSettings,
@@ -21,6 +22,7 @@ import type {
   Task,
   Transaction,
   WeeklySlot,
+  WorkMode,
   WorkoutLog,
 } from '../types/models';
 import { createInitialState, MAX_REVIVES, uid } from './defaults';
@@ -54,6 +56,12 @@ interface StoreContextValue {
 
   // 3-Revive mechanic (max 3 across all of 2027)
   useRevive: (dateKey: string, reason: string) => boolean;
+
+  // Mon-Fri constant worklife mode (office | wfh | leave) & End-of-Day 3 things covered
+  getEffectiveWorkMode: (dateKey: string) => WorkMode | null;
+  setWorkModeForDate: (dateKey: string, mode: WorkMode) => void;
+  setDefaultWeekWorkMode: (dow: number, mode: WorkMode) => void;
+  upsertEndOfDay: (entry: Omit<EndOfDayEntry, 'updatedAt'>) => void;
 
   // Google Calendar session state (in-memory OAuth token; zero backend!)
   gcalConnected: boolean;
@@ -279,6 +287,57 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const left = MAX_REVIVES - (current + 1);
       notify(`[ SYSTEM ] Revive used for ${dateKey}. ${left} of ${MAX_REVIVES} left.`);
       return true;
+    },
+    [notify]
+  );
+
+  const getEffectiveWorkMode = useCallback(
+    (dateKey: string): WorkMode | null => {
+      const override = stateRef.current.workModeLogs[dateKey];
+      if (override) return override;
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const dow = new Date(y, (m || 1) - 1, d || 1, 12).getDay();
+      if (dow >= 1 && dow <= 5) {
+        return stateRef.current.settings.defaultWeekWorkMode?.[dow] || 'office';
+      }
+      return null;
+    },
+    []
+  );
+
+  const setWorkModeForDate = useCallback(
+    (dateKey: string, mode: WorkMode) => {
+      setState((prev) => ({
+        ...prev,
+        workModeLogs: { ...prev.workModeLogs, [dateKey]: mode },
+      }));
+      const label = mode === 'office' ? 'In Office' : mode === 'wfh' ? 'WFH' : 'Leave';
+      notify(`Work mode set to ${label}`);
+    },
+    [notify]
+  );
+
+  const setDefaultWeekWorkMode = useCallback((dow: number, mode: WorkMode) => {
+    setState((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        defaultWeekWorkMode: { ...prev.settings.defaultWeekWorkMode, [dow]: mode },
+      },
+    }));
+  }, []);
+
+  const upsertEndOfDay = useCallback(
+    (entry: Omit<EndOfDayEntry, 'updatedAt'>) => {
+      setState((prev) => ({
+        ...prev,
+        endOfDayLogs: {
+          ...prev.endOfDayLogs,
+          [entry.date]: { ...entry, updatedAt: new Date().toISOString() },
+        },
+      }));
+      const filled = entry.things.filter((t) => t.trim().length > 0).length;
+      notify(filled === 3 ? '[ SYSTEM ] +30 XP · Day closed cleanly!' : 'End-of-day diary saved');
     },
     [notify]
   );
@@ -1313,6 +1372,10 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       getSpaceData,
       getAccentColor,
       useRevive,
+      getEffectiveWorkMode,
+      setWorkModeForDate,
+      setDefaultWeekWorkMode,
+      upsertEndOfDay,
       gcalConnected,
       gcalSyncing,
       gcalCalendars,
@@ -1385,6 +1448,10 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       getSpaceData,
       getAccentColor,
       useRevive,
+      getEffectiveWorkMode,
+      setWorkModeForDate,
+      setDefaultWeekWorkMode,
+      upsertEndOfDay,
       gcalConnected,
       gcalSyncing,
       gcalCalendars,
