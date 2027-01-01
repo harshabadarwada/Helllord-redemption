@@ -15,7 +15,15 @@ function mergeWithDefaults(raw: Partial<AppState> | null | undefined): AppState 
     settings: {
       ...base.settings,
       ...raw.settings,
-      theme: raw.settings?.theme ?? base.settings.theme,
+      theme: !raw.settings?.theme || raw.settings.theme === 'espresso' ? 'system' : raw.settings.theme,
+      runIncrementKm:
+        typeof raw.settings?.runIncrementKm === 'number' && raw.settings.runIncrementKm > 0
+          ? raw.settings.runIncrementKm
+          : base.settings.runIncrementKm,
+      gymIncrementWeight:
+        typeof raw.settings?.gymIncrementWeight === 'number' && raw.settings.gymIncrementWeight > 0
+          ? raw.settings.gymIncrementWeight
+          : base.settings.gymIncrementWeight,
       googleCalendar: {
         ...base.settings.googleCalendar,
         ...raw.settings?.googleCalendar,
@@ -105,6 +113,7 @@ function mergeWithDefaults(raw: Partial<AppState> | null | undefined): AppState 
       reviews: Array.isArray(raw.personal?.reviews) ? raw.personal.reviews : [],
       bodyLogs: Array.isArray(raw.personal?.bodyLogs) ? raw.personal.bodyLogs : [],
       workouts: Array.isArray(raw.personal?.workouts) ? raw.personal.workouts : [],
+      runs: Array.isArray(raw.personal?.runs) ? raw.personal.runs : [],
     },
   };
 }

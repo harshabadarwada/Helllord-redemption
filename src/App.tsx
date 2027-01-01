@@ -11,7 +11,7 @@ import {
 import { AppShell } from './components/layout/AppShell';
 import { QuickAddSheet } from './components/layout/QuickAddSheet';
 import { Toast } from './components/ui/Toast';
-import { LifeOverviewView } from './components/views/LifeOverviewView';
+import { StatusDashboardView } from './components/views/StatusDashboardView';
 import { TodayView } from './components/views/TodayView';
 import { CalendarView } from './components/views/CalendarView';
 import { GoalsView } from './components/views/GoalsView';
@@ -94,9 +94,10 @@ function AppInner() {
   }, [state.settings.appName, state.settings.subtitle, state.settings.activeYear]);
 
   useEffect(() => {
-    const theme = state.settings.theme || 'espresso';
+    const theme = state.settings.theme || 'system';
     document.documentElement.dataset.theme = theme;
     const themeColors: Record<string, string> = {
+      system: '#040812',
       espresso: '#131110',
       slate: '#0F141B',
       obsidian: '#09090B',
@@ -161,7 +162,16 @@ function AppInner() {
     }
 
     if (space === 'life') {
-      return <LifeOverviewView onNavigate={handleNavigate} />;
+      return (
+        <StatusDashboardView
+          onNavigate={handleNavigate}
+          onQuickAdd={() => {
+            setQuickDate(undefined);
+            setQuickKind('task');
+            setQuickOpen(true);
+          }}
+        />
+      );
     }
 
     switch (tab) {

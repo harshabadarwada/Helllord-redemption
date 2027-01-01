@@ -6,6 +6,8 @@ import { formatReadableDate, toDateKey } from '../../utils/dates';
 import { EmptyState } from '../ui/EmptyState';
 import { Segmented } from '../ui/Segmented';
 import { Sheet } from '../ui/Sheet';
+import { RunTrackerCard } from '../fitness/RunTrackerCard';
+import { GymTrackerCard } from '../fitness/GymTrackerCard';
 
 export const LogsView: React.FC<{ space: DomainSpace }> = ({ space }) => {
   const {
@@ -92,9 +94,12 @@ export const LogsView: React.FC<{ space: DomainSpace }> = ({ space }) => {
         />
       )}
 
-      {/* PERSONAL: Fitness, Workouts & Daily Body Logs */}
+      {/* PERSONAL: Running No-Decrease, Gym Progressive Overload & Daily Body Logs */}
       {space === 'personal' && subTab === 'fitness' && (
-        <div className="space-y-8">
+        <div className="space-y-6">
+          <RunTrackerCard />
+          <GymTrackerCard />
+
           <div className="grid grid-cols-3 gap-4 border-b border-white/[0.06] pb-5">
             <div>
               <div className="text-[11px] text-[#71717A]">Workouts</div>

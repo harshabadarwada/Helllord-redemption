@@ -225,6 +225,17 @@ export interface DailyBodyLog {
   mindsetNotes?: string;
 }
 
+export interface GymSet {
+  reps: number;
+  weight: number; // kg or lb per settings
+}
+
+export interface GymExerciseLog {
+  id: string;
+  name: string;
+  sets: GymSet[];
+}
+
 export interface WorkoutLog {
   id: string;
   date: string;
@@ -232,6 +243,17 @@ export interface WorkoutLog {
   type: string;
   durationMinutes?: number;
   intensity?: 'easy' | 'moderate' | 'hard';
+  exercises?: GymExerciseLog[];
+  totalVolume?: number;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface RunLog {
+  id: string;
+  date: string; // YYYY-MM-DD
+  distanceKm: number;
+  durationMinutes?: number;
   notes?: string;
   createdAt: string;
 }
@@ -271,7 +293,7 @@ export interface GoogleCalendarSettings {
   lastSyncedAt?: string;
 }
 
-export type AppTheme = 'espresso' | 'slate' | 'obsidian' | 'paper';
+export type AppTheme = 'system' | 'espresso' | 'slate' | 'obsidian' | 'paper';
 
 export interface AppSettings {
   appName: string;
@@ -283,6 +305,8 @@ export interface AppSettings {
   activeYear: number;
   accentMode: 'mono' | 'muted';
   theme: AppTheme;
+  runIncrementKm: number; // e.g., 0.2 km minimum progression per run
+  gymIncrementWeight: number; // e.g., 2.5 kg progression when hitting reps
   googleCalendar: GoogleCalendarSettings;
   categories: {
     work: Category[];
@@ -317,6 +341,7 @@ export interface SpaceData {
 export interface PersonalExtras {
   bodyLogs: DailyBodyLog[];
   workouts: WorkoutLog[];
+  runs: RunLog[];
 }
 
 export interface AppState {

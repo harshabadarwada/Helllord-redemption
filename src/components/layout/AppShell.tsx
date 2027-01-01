@@ -51,6 +51,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [moreOpen, setMoreOpen] = useState(false);
 
   const themeSwatches: Array<{ id: AppTheme; label: string; color: string }> = [
+    { id: 'system', label: 'System Cyan', color: '#38BDF8' },
     { id: 'espresso', label: 'Warm Espresso', color: '#2B241E' },
     { id: 'slate', label: 'Twilight Slate', color: '#1E2C3E' },
     { id: 'obsidian', label: 'Obsidian Black', color: '#0B0B0E' },
@@ -66,7 +67,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   const domainNav: NavItem[] =
     space === 'life'
       ? [
-          { id: 'overview', label: 'Overview', icon: Compass },
+          { id: 'overview', label: 'Status', icon: Compass },
           { id: 'calendar', label: 'Calendar', icon: Calendar },
           { id: 'settings', label: 'Settings', icon: Settings },
         ]
@@ -166,7 +167,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             </span>
             <div className="flex items-center gap-1.5">
               {themeSwatches.map((sw) => {
-                const active = (state.settings.theme || 'espresso') === sw.id;
+                const active = (state.settings.theme || 'system') === sw.id;
                 return (
                   <button
                     key={sw.id}

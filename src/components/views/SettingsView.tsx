@@ -154,16 +154,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
         <div>
           <label className="field-label">Atmosphere / Theme</label>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             {(
               [
+                { id: 'system', label: 'System', desc: 'Electric cyan abyss', swatch: '#0B1E33' },
                 { id: 'espresso', label: 'Espresso', desc: 'Warm dark charcoal', swatch: '#1B1816' },
                 { id: 'slate', label: 'Slate', desc: 'Calm twilight blue', swatch: '#161D27' },
                 { id: 'obsidian', label: 'Obsidian', desc: 'Deep matte black', swatch: '#09090B' },
                 { id: 'paper', label: 'Paper', desc: 'Soft warm daylight', swatch: '#F6F4EF' },
               ] as Array<{ id: AppTheme; label: string; desc: string; swatch: string }>
             ).map((t) => {
-              const active = (state.settings.theme || 'espresso') === t.id;
+              const active = (state.settings.theme || 'system') === t.id;
               return (
                 <button
                   key={t.id}

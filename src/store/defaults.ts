@@ -1,6 +1,6 @@
 import type { AppState, SpaceData } from '../types/models';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export function createEmptySpaceData(): SpaceData {
   return {
@@ -36,7 +36,9 @@ export function createInitialState(): AppState {
       weekStartsOn: 1,
       activeYear: 2027,
       accentMode: 'muted',
-      theme: 'espresso',
+      theme: 'system',
+      runIncrementKm: 0.2,
+      gymIncrementWeight: 2.5,
       googleCalendar: {
         clientId: '',
         workCalendarId: 'primary',
@@ -84,6 +86,7 @@ export function createInitialState(): AppState {
       ...createEmptySpaceData(),
       bodyLogs: [],
       workouts: [],
+      runs: [],
     },
   };
 }

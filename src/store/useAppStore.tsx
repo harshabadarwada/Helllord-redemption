@@ -15,6 +15,7 @@ import type {
   LentPayment,
   Project,
   Review,
+  RunLog,
   SlotOverride,
   SpaceData,
   Task,
@@ -125,6 +126,8 @@ interface StoreContextValue {
   addWorkout: (data: Omit<WorkoutLog, 'id' | 'createdAt'>) => WorkoutLog;
   updateWorkout: (id: string, patch: Partial<WorkoutLog>) => void;
   deleteWorkout: (id: string) => void;
+  addRun: (data: Omit<RunLog, 'id' | 'createdAt'>) => RunLog;
+  deleteRun: (id: string) => void;
 
   // Growth / Learning / Achievements logs
   addGrowthLog: (space: DomainSpace, data: Omit<GrowthLog, 'id' | 'space' | 'createdAt'>) => GrowthLog;
@@ -196,6 +199,7 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             ...updater(prev.personal),
             bodyLogs: prev.personal.bodyLogs,
             workouts: prev.personal.workouts,
+            runs: prev.personal.runs || [],
           },
         };
       });
@@ -210,12 +214,17 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const getAccentColor = useCallback(
     (space: 'life' | DomainSpace) => {
+      if (state.settings.theme === 'system') {
+        if (space === 'work') return '#60A5FA';     // Hunter Cobalt
+        if (space === 'personal') return '#38BDF8'; // System Cyan
+        return '#38BDF8';
+      }
       if (state.settings.accentMode === 'mono') return '#F4F4F5';
       if (space === 'work') return '#9FB4CC';
       if (space === 'personal') return '#A9BCA9';
       return '#F4F4F5';
     },
-    [state.settings.accentMode]
+    [state.settings.accentMode, state.settings.theme]
   );
 
   // Settings
@@ -1066,7 +1075,18 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const addWorkout = useCallback((data: Omit<WorkoutLog, 'id' | 'createdAt'>) => {
-    const workout: WorkoutLog = { ...data, id: uid('wkt'), createdAt: new Date().toISOString() };
+    const computedVol =
+      data.totalVolume ??
+      (data.exercises || []).reduce(
+        (sum, ex) => sum + ex.sets.reduce((s2, set) => s2 + set.weight * set.reps, 0),
+        0
+      );
+    const workout: WorkoutLog = {
+      ...data,
+      totalVolume: computedVol > 0 ? Math.round(computedVol) : undefined,
+      id: uid('wkt'),
+      createdAt: new Date().toISOString(),
+    };
     setState((prev) => ({
       ...prev,
       personal: {
@@ -1076,6 +1096,43 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
     return workout;
   }, []);
+
+  const addRun = useCallback((data: Omit<RunLog, 'id' | 'createdAt'>) => {
+    const run: RunLog = { ...data, id: uid('run'), createdAt: new Date().toISOString() };
+    setState((prev) => ({
+      ...prev,
+      personal: {
+        ...prev.personal,
+        runs: [run, ...(prev.personal.runs || [])].sort((a, b) => b.date.localeCompare(a.date)),
+      },
+    }));
+    return run;
+  }, []);
+
+  const deleteRun = useCallback(
+    (id: string) => {
+      const existing = (stateRef.current.personal.runs || []).find((r) => r.id === id);
+      setState((prev) => ({
+        ...prev,
+        personal: {
+          ...prev.personal,
+          runs: (prev.personal.runs || []).filter((r) => r.id !== id),
+        },
+      }));
+      if (existing) {
+        notify('Run removed', () => {
+          setState((prev) => ({
+            ...prev,
+            personal: {
+              ...prev.personal,
+              runs: [existing, ...(prev.personal.runs || [])].sort((a, b) => b.date.localeCompare(a.date)),
+            },
+          }));
+        });
+      }
+    },
+    [notify]
+  );
 
   const updateWorkout = useCallback((id: string, patch: Partial<WorkoutLog>) => {
     setState((prev) => ({
@@ -1253,6 +1310,8 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       addWorkout,
       updateWorkout,
       deleteWorkout,
+      addRun,
+      deleteRun,
       addGrowthLog,
       updateGrowthLog,
       deleteGrowthLog,
@@ -1322,6 +1381,8 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       addWorkout,
       updateWorkout,
       deleteWorkout,
+      addRun,
+      deleteRun,
       addGrowthLog,
       updateGrowthLog,
       deleteGrowthLog,

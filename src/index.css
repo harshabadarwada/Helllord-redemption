@@ -6,8 +6,34 @@
 
 /* ---------- Themes ---------- */
 
-/* Warm Dark Charcoal — richer, softer, warmer than stark black */
+/* Solo Leveling — SYSTEM (Electric Abyss Cyan) */
 :root,
+[data-theme="system"] {
+  color-scheme: dark;
+  --bg: #040812;
+  --sidebar: #060b16;
+  --surface: #0a1222;
+  --surface-2: #0e192d;
+  --surface-3: #13223b;
+  --border: rgba(56, 189, 248, 0.22);
+  --border-strong: rgba(56, 189, 248, 0.52);
+  --text: #eaf6ff;
+  --text-muted: #93b7d4;
+  --text-dim: #5c7d99;
+  --accent-life: #38bdf8;
+  --accent-work: #60a5fa;
+  --accent-personal: #38bdf8;
+  --btn-bg: #38bdf8;
+  --btn-fg: #030712;
+  --ambient:
+    radial-gradient(880px 460px at 78% -8%, rgba(56, 189, 248, 0.16), transparent 62%),
+    radial-gradient(640px 400px at 12% 85%, rgba(59, 130, 246, 0.10), transparent 65%),
+    linear-gradient(to right, rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+  --ambient-size: auto, auto, 44px 44px, 44px 44px;
+}
+
+/* Warm Dark Charcoal — richer, softer, warmer than stark black */
 [data-theme="espresso"] {
   color-scheme: dark;
   --bg: #131110;
@@ -101,11 +127,14 @@
 }
 
 /* Seamless theme remap across existing utility surfaces so every view & modal matches */
+[data-theme="system"] .bg-\[\#09090B\],
 [data-theme="espresso"] .bg-\[\#09090B\],
 [data-theme="slate"] .bg-\[\#09090B\],
 [data-theme="paper"] .bg-\[\#09090B\] {
   background-color: var(--bg) !important;
 }
+[data-theme="system"] .bg-\[\#09090B\]\/88,
+[data-theme="system"] .bg-\[\#09090B\]\/90,
 [data-theme="espresso"] .bg-\[\#09090B\]\/88,
 [data-theme="slate"] .bg-\[\#09090B\]\/88,
 [data-theme="paper"] .bg-\[\#09090B\]\/88,
@@ -114,11 +143,14 @@
 [data-theme="paper"] .bg-\[\#09090B\]\/90 {
   background-color: color-mix(in srgb, var(--bg) 88%, transparent) !important;
 }
+[data-theme="system"] .bg-\[\#0B0B0E\],
 [data-theme="espresso"] .bg-\[\#0B0B0E\],
 [data-theme="slate"] .bg-\[\#0B0B0E\],
 [data-theme="paper"] .bg-\[\#0B0B0E\] {
   background-color: var(--sidebar) !important;
 }
+[data-theme="system"] .bg-\[\#111114\],
+[data-theme="system"] .bg-\[\#101013\],
 [data-theme="espresso"] .bg-\[\#111114\],
 [data-theme="slate"] .bg-\[\#111114\],
 [data-theme="paper"] .bg-\[\#111114\],
@@ -127,6 +159,9 @@
 [data-theme="paper"] .bg-\[\#101013\] {
   background-color: var(--surface) !important;
 }
+[data-theme="system"] .bg-\[\#141418\],
+[data-theme="system"] .bg-\[\#15151A\],
+[data-theme="system"] .bg-\[\#17171B\],
 [data-theme="espresso"] .bg-\[\#141418\],
 [data-theme="slate"] .bg-\[\#141418\],
 [data-theme="paper"] .bg-\[\#141418\],
@@ -138,6 +173,8 @@
 [data-theme="paper"] .bg-\[\#17171B\] {
   background-color: var(--surface-2) !important;
 }
+[data-theme="system"] .bg-\[\#18181D\],
+[data-theme="system"] .bg-\[\#222228\],
 [data-theme="espresso"] .bg-\[\#18181D\],
 [data-theme="slate"] .bg-\[\#18181D\],
 [data-theme="paper"] .bg-\[\#18181D\],
@@ -146,6 +183,8 @@
 [data-theme="paper"] .bg-\[\#222228\] {
   background-color: var(--surface-3) !important;
 }
+[data-theme="system"] .text-\[\#F4F4F5\],
+[data-theme="system"] .text-\[\#E4E4E7\],
 [data-theme="espresso"] .text-\[\#F4F4F5\],
 [data-theme="slate"] .text-\[\#F4F4F5\],
 [data-theme="paper"] .text-\[\#F4F4F5\],
@@ -154,6 +193,8 @@
 [data-theme="paper"] .text-\[\#E4E4E7\] {
   color: var(--text) !important;
 }
+[data-theme="system"] .text-\[\#D4D4D8\],
+[data-theme="system"] .text-\[\#A1A1AA\],
 [data-theme="espresso"] .text-\[\#D4D4D8\],
 [data-theme="slate"] .text-\[\#D4D4D8\],
 [data-theme="paper"] .text-\[\#D4D4D8\],
@@ -162,6 +203,8 @@
 [data-theme="paper"] .text-\[\#A1A1AA\] {
   color: var(--text-muted) !important;
 }
+[data-theme="system"] .text-\[\#71717A\],
+[data-theme="system"] .text-\[\#52525B\],
 [data-theme="espresso"] .text-\[\#71717A\],
 [data-theme="slate"] .text-\[\#71717A\],
 [data-theme="paper"] .text-\[\#71717A\],
@@ -169,6 +212,22 @@
 [data-theme="slate"] .text-\[\#52525B\],
 [data-theme="paper"] .text-\[\#52525B\] {
   color: var(--text-dim) !important;
+}
+[data-theme="system"] .border-white\/\[0\.08\],
+[data-theme="system"] .border-white\/\[0\.07\],
+[data-theme="system"] .border-white\/\[0\.06\],
+[data-theme="system"] .border-white\/10,
+[data-theme="system"] .border-white\/12 {
+  border-color: var(--border) !important;
+}
+[data-theme="system"] .bg-\[\#F4F4F5\] {
+  background: linear-gradient(135deg, #38bdf8, #0ea5e9) !important;
+  color: #030712 !important;
+  box-shadow: 0 0 24px -6px rgba(56, 189, 248, 0.55);
+}
+[data-theme="system"] .bg-\[\#222228\] {
+  background-color: rgba(56, 189, 248, 0.16) !important;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
 }
 [data-theme="paper"] .text-\[\#09090B\] {
   color: var(--btn-fg) !important;
@@ -232,6 +291,7 @@ html,
 body {
   background-color: var(--bg);
   background-image: var(--ambient);
+  background-size: var(--ambient-size, auto);
   background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-sans);
@@ -573,6 +633,49 @@ input[type="week"] {
 }
 .btn-danger:hover {
   background: rgba(212, 123, 123, 0.2);
+}
+
+/* Solo Leveling SYSTEM Panel (sharp holographic brackets + glow) */
+.sys-panel {
+  position: relative;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, transparent), color-mix(in srgb, var(--bg) 96%, transparent));
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+[data-theme="system"] .sys-panel {
+  box-shadow: 0 0 36px -22px rgba(56, 189, 248, 0.42), inset 0 1px 0 rgba(125, 211, 252, 0.16);
+}
+
+.sys-panel::before,
+.sys-panel::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border-color: var(--accent-life);
+  opacity: 0.72;
+}
+
+.sys-panel::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid;
+  border-left: 2px solid;
+  border-top-left-radius: 14px;
+}
+
+.sys-panel::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid;
+  border-right: 2px solid;
+  border-bottom-right-radius: 14px;
+}
+
+[data-theme="system"] .sys-glow {
+  text-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
 }
 
 .pt-safe { padding-top: var(--safe-top); }
