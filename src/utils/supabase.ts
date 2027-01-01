@@ -82,6 +82,68 @@ function toSession(data: AuthResponse): SupabaseSession {
   };
 }
 
+export function handleToEmail(handle: string): string {
+  const clean = handle.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  if (!clean) return '';
+  return clean.includes('@') ? clean : `${clean}@redemption-id.app`;
+}
+
+export async function supabaseSendMagicLink(
+  cfg: SupabaseConfig,
+  email: string
+): Promise<void> {
+  const redirectTo = typeof window !== 'undefined' ? window.location.origin : undefined;
+  const res = await fetch(`${normalizeUrl(cfg.url)}/auth/v1/otp`, {
+    method: 'POST',
+    headers: {
+      apikey: cfg.anonKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      email: email.trim(),
+      create_user: true,
+      email_redirect_to: redirectTo,
+    }),
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as AuthResponse;
+    throw new Error(data.error_description || data.msg || data.error || 'Could not send sign-in link.');
+  }
+}
+
+/**
+ * Captures session tokens from URL hash after returning from an email magic link.
+ */
+export async function consumeMagicLinkHash(cfg: SupabaseConfig): Promise<SupabaseSession | null> {
+  if (typeof window === 'undefined' || !window.location.hash.includes('access_token=')) {
+    return null;
+  }
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const access_token = params.get('access_token');
+  const refresh_token = params.get('refresh_token');
+  const expires_in = Number(params.get('expires_in') || 3600);
+  if (!access_token || !refresh_token) return null;
+
+  try {
+    const userRes = await fetch(`${normalizeUrl(cfg.url)}/auth/v1/user`, {
+      headers: { apikey: cfg.anonKey, Authorization: `Bearer ${access_token}` },
+    });
+    if (!userRes.ok) return null;
+    const user = (await userRes.json()) as { id: string; email?: string };
+    const session: SupabaseSession = {
+      access_token,
+      refresh_token,
+      expires_at: Date.now() + expires_in * 1000,
+      user: { id: user.id, email: user.email },
+    };
+    saveSession(session);
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    return session;
+  } catch {
+    return null;
+  }
+}
+
 export async function supabaseSignUp(
   cfg: SupabaseConfig,
   email: string,

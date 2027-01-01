@@ -23,7 +23,8 @@ import type {
   WeeklySlot,
   WorkoutLog,
 } from '../types/models';
-import { createInitialState, uid } from './defaults';
+import { createInitialState, MAX_REVIVES, uid } from './defaults';
+import { getSeasonPalette } from '../utils/seasons';
 import { hydrateFromIDB, loadState, saveState } from './storage';
 import {
   deleteGoogleCalendarEvent,
@@ -50,6 +51,9 @@ interface StoreContextValue {
   // Helpers
   getSpaceData: (space: DomainSpace) => SpaceData;
   getAccentColor: (space: 'life' | DomainSpace) => string;
+
+  // 3-Revive mechanic (max 3 across all of 2027)
+  useRevive: (dateKey: string, reason: string) => boolean;
 
   // Google Calendar session state (in-memory OAuth token; zero backend!)
   gcalConnected: boolean;
@@ -215,16 +219,68 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const getAccentColor = useCallback(
     (space: 'life' | DomainSpace) => {
       if (state.settings.theme === 'system') {
-        if (space === 'work') return '#60A5FA';     // Hunter Cobalt
-        if (space === 'personal') return '#38BDF8'; // System Cyan
-        return '#38BDF8';
+        const season = getSeasonPalette(state.settings.seasonMode);
+        if (space === 'work') return season.workAccent;
+        return season.accent;
       }
       if (state.settings.accentMode === 'mono') return '#F4F4F5';
       if (space === 'work') return '#9FB4CC';
       if (space === 'personal') return '#A9BCA9';
       return '#F4F4F5';
     },
-    [state.settings.accentMode, state.settings.theme]
+    [state.settings.accentMode, state.settings.theme, state.settings.seasonMode]
+  );
+
+  const useRevive = useCallback(
+    (dateKey: string, reason: string): boolean => {
+      const current = stateRef.current.settings.revivesUsed || 0;
+      if (current >= MAX_REVIVES) {
+        notify('All 3 revives for 2027 are already spent.');
+        return false;
+      }
+      const alreadyProtected = stateRef.current.settings.reviveHistory.some((r) => r.date === dateKey);
+      if (alreadyProtected) {
+        notify(`${dateKey} is already protected by a revive.`);
+        return false;
+      }
+
+      const reviveEntry = {
+        id: uid('rev'),
+        date: dateKey,
+        reason: reason.trim() || 'Protected streak',
+        usedAt: new Date().toISOString(),
+      };
+
+      setState((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings,
+          revivesUsed: Math.min(MAX_REVIVES, (prev.settings.revivesUsed || 0) + 1),
+          reviveHistory: [reviveEntry, ...prev.settings.reviveHistory],
+        },
+        work: {
+          ...prev.work,
+          habits: prev.work.habits.map((h) =>
+            h.completedDates.includes(dateKey)
+              ? h
+              : { ...h, completedDates: [...h.completedDates, dateKey].sort() }
+          ),
+        },
+        personal: {
+          ...prev.personal,
+          habits: prev.personal.habits.map((h) =>
+            h.completedDates.includes(dateKey)
+              ? h
+              : { ...h, completedDates: [...h.completedDates, dateKey].sort() }
+          ),
+        },
+      }));
+
+      const left = MAX_REVIVES - (current + 1);
+      notify(`[ SYSTEM ] Revive used for ${dateKey}. ${left} of ${MAX_REVIVES} left.`);
+      return true;
+    },
+    [notify]
   );
 
   // Settings
@@ -1256,6 +1312,7 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       notify,
       getSpaceData,
       getAccentColor,
+      useRevive,
       gcalConnected,
       gcalSyncing,
       gcalCalendars,
@@ -1327,6 +1384,7 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       notify,
       getSpaceData,
       getAccentColor,
+      useRevive,
       gcalConnected,
       gcalSyncing,
       gcalCalendars,

@@ -1,7 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { Calendar, Download, Plus, Share, Trash2, Upload, X } from 'lucide-react';
-import type { AppTheme, DomainSpace } from '../../types/models';
+import type { AppTheme, DomainSpace, SeasonMode } from '../../types/models';
 import { useAppStore } from '../../store/useAppStore';
+import { MAX_REVIVES } from '../../store/defaults';
+import { SEASONS } from '../../utils/seasons';
 import { downloadFile, validateImportedState } from '../../store/storage';
 import { toDateKey } from '../../utils/dates';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -187,6 +189,46 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             })}
           </div>
         </div>
+        <div>
+          <label className="field-label">Seasonal Colors (2027)</label>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {(
+              [
+                { id: 'auto', label: 'Auto', color: 'linear-gradient(135deg,#38BDF8,#34D399,#FBBF24,#FB7185)' },
+                { id: 'winter', label: 'Winter', color: SEASONS.winter.accent },
+                { id: 'spring', label: 'Spring', color: SEASONS.spring.accent },
+                { id: 'summer', label: 'Summer', color: SEASONS.summer.accent },
+                { id: 'autumn', label: 'Autumn', color: SEASONS.autumn.accent },
+              ] as Array<{ id: SeasonMode; label: string; color: string }>
+            ).map((s) => {
+              const active = (state.settings.seasonMode || 'auto') === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => updateSettings({ seasonMode: s.id })}
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-[12px] font-medium transition ${
+                    active ? 'border-white/30 bg-[#18181D] text-[#F4F4F5]' : 'border-white/[0.08] bg-[#141418] text-[#A1A1AA]'
+                  }`}
+                >
+                  <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: s.color }} />
+                  <span>{s.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-1.5 text-[11px] text-[#71717A]">
+            Auto shifts colors naturally: Winter Cyan → Spring Jade → Summer Amber → Autumn Crimson.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#141418] px-4 py-3 text-[12.5px]">
+          <span className="text-[#A1A1AA]">2027 Revives remaining</span>
+          <span className="tabular font-semibold text-[#F4F4F5]">
+            {Math.max(0, MAX_REVIVES - (state.settings.revivesUsed || 0))} / {MAX_REVIVES}
+          </span>
+        </div>
+
         <div>
           <label className="field-label">Accent palette</label>
           <Segmented

@@ -107,7 +107,7 @@ export const GymTrackerCard: React.FC = () => {
         </div>
         {liveVolume > 0 && (
           <div className="tabular rounded-xl border border-white/15 bg-[#141418] px-3 py-1.5 text-[12px] font-semibold text-[#F4F4F5]">
-            {Math.round(liveVolume)} {unit} · {liveSets} sets
+            {Math.round(liveVolume)} {unit} · {liveSets} {liveSets === 1 ? 'set' : 'sets'}
           </div>
         )}
       </div>

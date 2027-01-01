@@ -1,6 +1,7 @@
 import type { AppState, SpaceData } from '../types/models';
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
+export const MAX_REVIVES = 3;
 
 export function createEmptySpaceData(): SpaceData {
   return {
@@ -37,8 +38,13 @@ export function createInitialState(): AppState {
       activeYear: 2027,
       accentMode: 'muted',
       theme: 'system',
+      seasonMode: 'auto',
       runIncrementKm: 0.2,
       gymIncrementWeight: 2.5,
+      quoteReminderEnabled: false,
+      quoteReminderTime: '07:00',
+      revivesUsed: 0,
+      reviveHistory: [],
       googleCalendar: {
         clientId: '',
         workCalendarId: 'primary',

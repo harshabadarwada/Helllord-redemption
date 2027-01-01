@@ -294,6 +294,15 @@ export interface GoogleCalendarSettings {
 }
 
 export type AppTheme = 'system' | 'espresso' | 'slate' | 'obsidian' | 'paper';
+export type SeasonId = 'winter' | 'spring' | 'summer' | 'autumn';
+export type SeasonMode = 'auto' | SeasonId;
+
+export interface ReviveEntry {
+  id: string;
+  date: string; // YYYY-MM-DD protected date
+  reason: string;
+  usedAt: string;
+}
 
 export interface AppSettings {
   appName: string;
@@ -305,8 +314,13 @@ export interface AppSettings {
   activeYear: number;
   accentMode: 'mono' | 'muted';
   theme: AppTheme;
+  seasonMode: SeasonMode;
   runIncrementKm: number; // e.g., 0.2 km minimum progression per run
   gymIncrementWeight: number; // e.g., 2.5 kg progression when hitting reps
+  quoteReminderEnabled: boolean;
+  quoteReminderTime: string; // HH:mm e.g. '07:00'
+  revivesUsed: number; // max 3 for 2027
+  reviveHistory: ReviveEntry[];
   googleCalendar: GoogleCalendarSettings;
   categories: {
     work: Category[];

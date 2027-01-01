@@ -2,12 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { NavTab, ViewSpace } from './types/models';
 import { AppStoreProvider, useAppStore } from './store/useAppStore';
 import {
+  consumeMagicLinkHash,
   isSupabaseConfigured,
   loadSupabaseConfig,
   loadSupabaseSession,
   supabasePushState,
   type SupabaseSession,
 } from './utils/supabase';
+import { getSeasonPalette } from './utils/seasons';
+import { getDailyQuote } from './data/quotes365';
+import { getDayOfYear, toDateKey } from './utils/dates';
 import { AppShell } from './components/layout/AppShell';
 import { QuickAddSheet } from './components/layout/QuickAddSheet';
 import { Toast } from './components/ui/Toast';
@@ -95,7 +99,26 @@ function AppInner() {
 
   useEffect(() => {
     const theme = state.settings.theme || 'system';
-    document.documentElement.dataset.theme = theme;
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    const season = getSeasonPalette(state.settings.seasonMode);
+
+    if (theme === 'system') {
+      root.style.setProperty('--accent-life', season.accent);
+      root.style.setProperty('--accent-personal', season.accent);
+      root.style.setProperty('--accent-work', season.workAccent);
+      root.style.setProperty('--btn-bg', season.accent);
+      root.style.setProperty('--border', `color-mix(in srgb, ${season.accent} 24%, transparent)`);
+      root.style.setProperty('--border-strong', `color-mix(in srgb, ${season.accent} 52%, transparent)`);
+    } else {
+      root.style.removeProperty('--accent-life');
+      root.style.removeProperty('--accent-personal');
+      root.style.removeProperty('--accent-work');
+      root.style.removeProperty('--btn-bg');
+      root.style.removeProperty('--border');
+      root.style.removeProperty('--border-strong');
+    }
+
     const themeColors: Record<string, string> = {
       system: '#040812',
       espresso: '#131110',
@@ -104,8 +127,42 @@ function AppInner() {
       paper: '#F6F4EF',
     };
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', themeColors[theme] || '#131110');
-  }, [state.settings.theme]);
+    if (meta) meta.setAttribute('content', themeColors[theme] || '#040812');
+  }, [state.settings.theme, state.settings.seasonMode]);
+
+  // Capture magic-link email login tokens returned in the URL hash
+  useEffect(() => {
+    const cfg = loadSupabaseConfig();
+    consumeMagicLinkHash(cfg).then((next) => {
+      if (next) setSupabaseSession(next);
+    });
+  }, []);
+
+  // In-app morning quote notification (fires once per day at/after chosen reminder time)
+  useEffect(() => {
+    if (!state.settings.quoteReminderEnabled) return;
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+
+    const checkReminder = () => {
+      const today = toDateKey();
+      const sentKey = `redemption_quote_notified_${today}`;
+      if (localStorage.getItem(sentKey)) return;
+      const [rh, rm] = (state.settings.quoteReminderTime || '07:00').split(':').map(Number);
+      const now = new Date();
+      if (now.getHours() > (rh || 7) || (now.getHours() === (rh || 7) && now.getMinutes() >= (rm || 0))) {
+        const q = getDailyQuote(getDayOfYear(today));
+        try {
+          new Notification(`Day ${q.day}/365 · Morning Quote`, { body: q.text });
+          localStorage.setItem(sentKey, '1');
+        } catch {
+          // ignore
+        }
+      }
+    };
+    checkReminder();
+    const id = window.setInterval(checkReminder, 60_000);
+    return () => window.clearInterval(id);
+  }, [state.settings.quoteReminderEnabled, state.settings.quoteReminderTime]);
 
   // Keyboard shortcut: Cmd/Ctrl + K opens Quick Add
   useEffect(() => {

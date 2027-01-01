@@ -28,6 +28,7 @@ import { buildGoogleCalendarEventUrl } from '../../utils/gcal';
 import { computeFinanceSummary, computeHabitStreaks } from '../../utils/metrics';
 import { ProgressBar } from '../ui/ProgressBar';
 import { CompletionGraph } from '../ui/CompletionGraph';
+import { DailyQuoteCard } from '../ui/DailyQuoteCard';
 import { Sheet } from '../ui/Sheet';
 import { WeeklySlotsSheet } from '../calendar/WeeklySlotsSheet';
 import { DaySlotOverrideSheet } from '../calendar/DaySlotOverrideSheet';
@@ -193,6 +194,9 @@ export const TodayView: React.FC<TodayViewProps> = ({ space, onNavigateTab }) =>
           </button>
         </div>
       </header>
+
+      {/* Daily Morning Quote */}
+      <DailyQuoteCard accent={accent} compact />
 
       {/* Fast inline task entry */}
       <form onSubmit={handleInlineAdd} className="flex items-center gap-2 rounded-2xl border border-white/[0.09] bg-[#111114] px-3.5 py-2 transition focus-within:border-white/20">

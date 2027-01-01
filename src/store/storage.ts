@@ -16,6 +16,7 @@ function mergeWithDefaults(raw: Partial<AppState> | null | undefined): AppState 
       ...base.settings,
       ...raw.settings,
       theme: !raw.settings?.theme || raw.settings.theme === 'espresso' ? 'system' : raw.settings.theme,
+      seasonMode: raw.settings?.seasonMode ?? base.settings.seasonMode,
       runIncrementKm:
         typeof raw.settings?.runIncrementKm === 'number' && raw.settings.runIncrementKm > 0
           ? raw.settings.runIncrementKm
@@ -24,6 +25,10 @@ function mergeWithDefaults(raw: Partial<AppState> | null | undefined): AppState 
         typeof raw.settings?.gymIncrementWeight === 'number' && raw.settings.gymIncrementWeight > 0
           ? raw.settings.gymIncrementWeight
           : base.settings.gymIncrementWeight,
+      quoteReminderEnabled: Boolean(raw.settings?.quoteReminderEnabled),
+      quoteReminderTime: raw.settings?.quoteReminderTime || base.settings.quoteReminderTime,
+      revivesUsed: Math.min(3, Math.max(0, Number(raw.settings?.revivesUsed) || 0)),
+      reviveHistory: Array.isArray(raw.settings?.reviveHistory) ? raw.settings.reviveHistory : [],
       googleCalendar: {
         ...base.settings.googleCalendar,
         ...raw.settings?.googleCalendar,

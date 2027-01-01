@@ -7,6 +7,7 @@ import {
   FileText,
   Flame,
   Footprints,
+  Heart,
   Plus,
   Shield,
   Target,
@@ -14,7 +15,9 @@ import {
 } from 'lucide-react';
 import type { NavTab, ViewSpace } from '../../types/models';
 import { useAppStore } from '../../store/useAppStore';
+import { MAX_REVIVES } from '../../store/defaults';
 import {
+  addDays,
   formatCurrency,
   formatFullDate,
   getCountdownLabel,
@@ -23,8 +26,10 @@ import {
 } from '../../utils/dates';
 import { computeSpaceSnapshot } from '../../utils/metrics';
 import { computeGymExerciseTargets, computeHunterRPG, computeNextRunTarget } from '../../utils/rpg';
+import { getSeasonPalette } from '../../utils/seasons';
 import { getLentRemaining } from '../finance/LentTrackerSection';
-import { GrowthCore } from '../ui/GrowthCore';
+import { GrowthCore, type CoreMomentum } from '../ui/GrowthCore';
+import { DailyQuoteCard } from '../ui/DailyQuoteCard';
 import { SystemRadar } from '../ui/SystemRadar';
 import { CompletionGraph } from '../ui/CompletionGraph';
 import { MoneyFlowGraph } from '../ui/MoneyFlowGraph';
@@ -41,12 +46,18 @@ export const StatusDashboardView: React.FC<StatusDashboardViewProps> = ({
   onNavigate,
   onQuickAdd,
 }) => {
-  const { state, getAccentColor } = useAppStore();
+  const { state, getAccentColor, useRevive } = useAppStore();
   const [reportOpen, setReportOpen] = useState(false);
+  const [reviveOpen, setReviveOpen] = useState(false);
+  const [reviveDate, setReviveDate] = useState(addDays(toDateKey(), -1));
+  const [reviveReason, setReviveReason] = useState('');
 
   const todayKey = toDateKey();
+  const yesterdayKey = addDays(todayKey, -1);
   const activeYear = state.settings.activeYear;
   const yearProgress = getYearProgress(activeYear, todayKey);
+  const season = getSeasonPalette(state.settings.seasonMode);
+  const revivesLeft = Math.max(0, MAX_REVIVES - (state.settings.revivesUsed || 0));
   const currency = state.settings.currency;
   const unit = state.settings.weightUnit;
 
@@ -137,6 +148,36 @@ export const StatusDashboardView: React.FC<StatusDashboardViewProps> = ({
   const totalHabitsToday = workSnap.activeHabitsCount + personalSnap.activeHabitsCount;
   const doneHabitsToday = workSnap.habitsDoneToday + personalSnap.habitsDoneToday;
 
+  // Daily scaling momentum: scales UP when winning today, DOWN on missed yesterday (unless revived)
+  const yesterdayProtected = state.settings.reviveHistory.some((r) => r.date === yesterdayKey);
+  const yesterdayHadWork =
+    state.work.tasks.some((t) => t.date === yesterdayKey) ||
+    state.personal.tasks.some((t) => t.date === yesterdayKey);
+  const yesterdayCompletedAll =
+    yesterdayHadWork &&
+    state.work.tasks.filter((t) => t.date === yesterdayKey).every((t) => t.completed) &&
+    state.personal.tasks.filter((t) => t.date === yesterdayKey).every((t) => t.completed);
+  const todayScore =
+    (ranToday ? 1 : 0) +
+    (trainedToday ? 1 : 0) +
+    doneHabitsToday +
+    workSnap.todayTasksDone +
+    personalSnap.todayTasksDone;
+
+  const coreMomentum: CoreMomentum =
+    yesterdayHadWork && !yesterdayCompletedAll && !yesterdayProtected && todayScore === 0
+      ? 'penalty'
+      : todayScore > 0
+      ? 'ascending'
+      : 'neutral';
+
+  const scaleFactor =
+    coreMomentum === 'penalty'
+      ? 0.88
+      : coreMomentum === 'ascending'
+      ? Math.min(1.14, 1.04 + todayScore * 0.02)
+      : 1;
+
   // Hours left today until midnight reset
   const now = new Date();
   const hoursLeft = Math.max(0, 23 - now.getHours());
@@ -147,9 +188,12 @@ export const StatusDashboardView: React.FC<StatusDashboardViewProps> = ({
       {/* Top SYSTEM Header */}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.14em] uppercase" style={{ color: accent }}>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-[0.14em] uppercase" style={{ color: accent }}>
             <Shield className="h-3.5 w-3.5" />
             <span>[ SYSTEM · {activeYear} · DAY {yearProgress.day || 1} OF {yearProgress.totalDays} ]</span>
+            <span className="rounded-md border border-white/[0.12] bg-white/[0.04] px-2 py-0.5 text-[10px]">
+              {season.label}
+            </span>
           </div>
           <h1 className="sys-glow mt-1 text-[28px] font-bold tracking-[-0.03em] text-[#F4F4F5] sm:text-[32px]">
             STATUS WINDOW
@@ -181,6 +225,8 @@ export const StatusDashboardView: React.FC<StatusDashboardViewProps> = ({
                 stageIndex={rpg.growthStageIndex}
                 xpPercent={rpg.xpPercent}
                 accent={accent}
+                momentum={coreMomentum}
+                scaleFactor={scaleFactor}
               />
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -197,6 +243,19 @@ export const StatusDashboardView: React.FC<StatusDashboardViewProps> = ({
                   <span className="text-[12px] font-semibold tracking-[0.06em] text-[#D4D4D8] uppercase">
                     {rpg.rankTitle}
                   </span>
+                  {coreMomentum === 'penalty' && (
+                    <span className="rounded-md bg-[#D47B7B]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#E49595]">
+                      PENALTY
+                    </span>
+                  )}
+                  {coreMomentum === 'ascending' && (
+                    <span
+                      className="rounded-md px-1.5 py-0.5 text-[10px] font-bold"
+                      style={{ backgroundColor: season.badgeBg, color: accent }}
+                    >
+                      GROWING ▲
+                    </span>
+                  )}
                 </div>
                 <div className="text-[18px] font-bold tracking-[-0.02em] text-[#F4F4F5]">
                   {rpg.growthStage}
@@ -206,6 +265,40 @@ export const StatusDashboardView: React.FC<StatusDashboardViewProps> = ({
                   <span className="font-semibold text-[#D4D4D8]">
                     {rpg.xpForNextLevel - rpg.xpIntoLevel} XP
                   </span>
+                </div>
+                {/* 3 Revives Only (Phoenix Crystals) */}
+                <div className="flex flex-wrap items-center gap-2 pt-1.5">
+                  <div className="flex items-center gap-1" title={`${revivesLeft} of ${MAX_REVIVES} revives remaining in 2027`}>
+                    {[0, 1, 2].map((i) => {
+                      const alive = i < revivesLeft;
+                      return (
+                        <Heart
+                          key={i}
+                          className="h-3.5 w-3.5 transition-all"
+                          style={{
+                            color: alive ? accent : '#52525B',
+                            fill: alive ? accent : 'transparent',
+                            opacity: alive ? 1 : 0.4,
+                          }}
+                        />
+                      );
+                    })}
+                    <span className="tabular ml-1 text-[11px] font-semibold text-[#A1A1AA]">
+                      {revivesLeft}/{MAX_REVIVES} Revives
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={revivesLeft === 0}
+                    onClick={() => {
+                      setReviveDate(yesterdayKey);
+                      setReviveReason('');
+                      setReviveOpen(true);
+                    }}
+                    className="rounded-md border border-white/[0.12] px-2 py-0.5 text-[10.5px] font-medium text-[#D4D4D8] transition hover:border-white/25 disabled:opacity-35"
+                  >
+                    {revivesLeft > 0 ? 'Use Revive' : 'No Revives Left'}
+                  </button>
                 </div>
               </div>
             </div>
@@ -241,6 +334,9 @@ export const StatusDashboardView: React.FC<StatusDashboardViewProps> = ({
           </div>
         </div>
       </section>
+
+      {/* Daily 365 Morning Quote Card */}
+      <DailyQuoteCard accent={accent} />
 
       {/* Happy-Path Quick Launchers */}
       <section className="stagger-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -474,6 +570,53 @@ export const StatusDashboardView: React.FC<StatusDashboardViewProps> = ({
         maxWidthClass="md:max-w-[680px]"
       >
         <YearEndReport space="life" year={activeYear} />
+      </Sheet>
+
+      {/* 3-Revives Protection Sheet */}
+      <Sheet
+        open={reviveOpen}
+        onClose={() => setReviveOpen(false)}
+        title={`Use Revive (${revivesLeft}/${MAX_REVIVES} Left)`}
+        subtitle="Protects one missed day & restores your streak. Only 3 revives exist for all of 2027."
+        maxWidthClass="md:max-w-[420px]"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const ok = useRevive(reviveDate, reviveReason);
+            if (ok) setReviveOpen(false);
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label className="field-label">Missed day to protect</label>
+            <input
+              type="date"
+              required
+              value={reviveDate}
+              onChange={(e) => setReviveDate(e.target.value)}
+              className="field tabular"
+            />
+          </div>
+          <div>
+            <label className="field-label">Reason (optional)</label>
+            <input
+              type="text"
+              value={reviveReason}
+              onChange={(e) => setReviveReason(e.target.value)}
+              placeholder="e.g. Fever, travel, emergency..."
+              className="field"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setReviveOpen(false)} className="btn-ghost">
+              Cancel
+            </button>
+            <button type="submit" className="btn-primary">
+              Spend 1 Revive
+            </button>
+          </div>
+        </form>
       </Sheet>
     </div>
   );
