@@ -22,6 +22,12 @@ export const GymTrackerCard: React.FC = () => {
   const [duration, setDuration] = useState('');
   const [exercises, setExercises] = useState<GymExerciseLog[]>([]);
   const [exDraft, setExDraft] = useState('');
+  const [coachBanner, setCoachBanner] = useState<{
+    lower: boolean;
+    headline: string;
+    message: string;
+    suggestion: string;
+  } | null>(null);
 
   const addExercise = (rawName: string) => {
     const clean = rawName.trim();
@@ -88,7 +94,32 @@ export const GymTrackerCard: React.FC = () => {
       totalVolume: Math.round(liveVolume),
     });
     const xp = 35 + liveSets * 5;
-    notify(`[ SYSTEM ] +${xp} XP · Gym session saved (${Math.round(liveVolume)} ${unit} vol)`);
+    const prevWithVol = workouts.find((w) => (w.totalVolume || 0) > 0);
+    const prevVol = prevWithVol?.totalVolume ?? null;
+    const roundedVol = Math.round(liveVolume);
+    if (prevVol !== null && roundedVol < prevVol) {
+      setCoachBanner({
+        lower: true,
+        headline: `LIGHTER SESSION (${roundedVol} vs ${prevVol} ${unit} vol)`,
+        message: 'Great job showing up! Deload or low-energy sessions still build lifelong strength.',
+        suggestion: 'Next session: aim to recover with 7.5h sleep + extra protein, then add +1 rep on your first compound lift.',
+      });
+    } else if (prevVol !== null && roundedVol > prevVol) {
+      setCoachBanner({
+        lower: false,
+        headline: `VOLUME PR (+${roundedVol - prevVol} ${unit})`,
+        message: `You beat your last workout volume (${prevVol} ${unit}) with ${roundedVol} ${unit}!`,
+        suggestion: 'Progressive overload in action — keep form strict and lock in recovery tonight.',
+      });
+    } else {
+      setCoachBanner({
+        lower: false,
+        headline: `BASELINE LOGGED (${roundedVol} ${unit} vol)`,
+        message: 'Your gym overload curve has started! Every exercise target is now saved.',
+        suggestion: 'Next time aim for +1 clean rep per set, or +2.5 kg once you hit 10 reps.',
+      });
+    }
+    notify(`[ SYSTEM ] +${xp} XP · Gym session saved (${roundedVol} ${unit} vol)`);
     setExercises([]);
     setDuration('');
   };
@@ -291,6 +322,26 @@ export const GymTrackerCard: React.FC = () => {
           </div>
         )}
       </form>
+
+      {/* Persistent post-save System Coach feedback */}
+      {coachBanner && (
+        <div
+          className="space-y-1.5 rounded-xl border p-4"
+          style={{
+            borderColor: coachBanner.lower ? 'rgba(212,123,123,0.4)' : accent,
+            backgroundColor: coachBanner.lower ? 'rgba(212,123,123,0.1)' : 'rgba(56,189,248,0.1)',
+          }}
+        >
+          <div
+            className="text-[10.5px] font-bold tracking-[0.12em] uppercase"
+            style={{ color: coachBanner.lower ? '#E49595' : accent }}
+          >
+            [ SYSTEM COACH · {coachBanner.headline} ]
+          </div>
+          <p className="text-[13.5px] font-medium text-[#F4F4F5]">{coachBanner.message}</p>
+          <p className="text-[12.5px] text-[#D4D4D8]">{coachBanner.suggestion}</p>
+        </div>
+      )}
 
       {/* Recent Gym Sessions */}
       {workouts.filter((w) => (w.exercises?.length ?? 0) > 0).length > 0 && (

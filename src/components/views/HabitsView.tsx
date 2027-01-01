@@ -7,10 +7,12 @@ import { computeHabitStreaks } from '../../utils/metrics';
 import { EmptyState } from '../ui/EmptyState';
 import { CompletionGraph } from '../ui/CompletionGraph';
 import { StreakBoostStrip } from '../ui/StreakBoostStrip';
+import { ActivityCheckInModal } from '../coach/ActivityCheckInModal';
+import { getLastHabitLog, inferHabitMetric, roundClean } from '../../utils/coach';
 import { Sheet } from '../ui/Sheet';
 
 export const HabitsView: React.FC<{ space: DomainSpace }> = ({ space }) => {
-  const { state, getSpaceData, getAccentColor, addHabit, updateHabit, toggleHabitDate, deleteHabit, notify } =
+  const { state, getSpaceData, getAccentColor, addHabit, updateHabit, deleteHabit, notify } =
     useAppStore();
   const data = getSpaceData(space);
   const accent = getAccentColor(space);
@@ -20,6 +22,7 @@ export const HabitsView: React.FC<{ space: DomainSpace }> = ({ space }) => {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<Habit | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [checkInTarget, setCheckInTarget] = useState<{ habit: Habit; dateKey: string } | null>(null);
 
   const last7 = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(todayKey, i - 6)), [todayKey]);
   const last28 = useMemo(() => Array.from({ length: 28 }, (_, i) => addDays(todayKey, i - 27)), [todayKey]);
@@ -200,6 +203,20 @@ export const HabitsView: React.FC<{ space: DomainSpace }> = ({ space }) => {
                       <span className="tabular">Best {stats.bestStreak}d</span>
                       <span>·</span>
                       <span className="tabular">{stats.rate30}% (30d)</span>
+                      {(() => {
+                        const lastLog = getLastHabitLog(habit);
+                        const spec = inferHabitMetric(habit);
+                        if (!lastLog) return null;
+                        return (
+                          <>
+                            <span>·</span>
+                            <span className="tabular" style={{ color: accent }}>
+                              Last {lastLog.log.value} {lastLog.log.unit} → Next{' '}
+                              {roundClean(lastLog.log.value + spec.improvementStep)} {spec.unit}
+                            </span>
+                          </>
+                        );
+                      })()}
                     </div>
                   </button>
 
@@ -224,7 +241,7 @@ export const HabitsView: React.FC<{ space: DomainSpace }> = ({ space }) => {
                       <button
                         key={dKey}
                         type="button"
-                        onClick={() => toggleHabitDate(space, habit.id, dKey)}
+                        onClick={() => setCheckInTarget({ habit, dateKey: dKey })}
                         className={`flex flex-col items-center justify-center gap-1 rounded-xl border py-2 transition active:scale-95 ${
                           done
                             ? 'border-transparent text-[#09090B]'
@@ -237,8 +254,12 @@ export const HabitsView: React.FC<{ space: DomainSpace }> = ({ space }) => {
                         <span className="text-[10px] font-medium opacity-75">
                           {formatShortWeekday(dKey)}
                         </span>
-                        <span className="tabular flex h-5 w-5 items-center justify-center text-[12px] font-semibold">
-                          {done ? <Check className="animate-check h-3.5 w-3.5 stroke-[2.8]" /> : Number(dKey.slice(8, 10))}
+                        <span className="tabular flex h-5 w-5 items-center justify-center text-[11px] font-semibold">
+                          {habit.logsByDate?.[dKey]
+                            ? `${habit.logsByDate[dKey].value}`
+                            : done
+                            ? <Check className="animate-check h-3.5 w-3.5 stroke-[2.8]" />
+                            : Number(dKey.slice(8, 10))}
                         </span>
                       </button>
                     );
@@ -260,7 +281,7 @@ export const HabitsView: React.FC<{ space: DomainSpace }> = ({ space }) => {
                             key={dKey}
                             type="button"
                             title={dKey}
-                            onClick={() => toggleHabitDate(space, habit.id, dKey)}
+                            onClick={() => setCheckInTarget({ habit, dateKey: dKey })}
                             className="h-5 rounded-[5px] border transition"
                             style={{
                               borderColor: done ? 'transparent' : 'rgba(255,255,255,0.07)',
@@ -304,6 +325,13 @@ export const HabitsView: React.FC<{ space: DomainSpace }> = ({ space }) => {
               }
             : undefined
         }
+      />
+
+      <ActivityCheckInModal
+        habit={checkInTarget?.habit ?? null}
+        space={space}
+        dateKey={checkInTarget?.dateKey ?? todayKey}
+        onClose={() => setCheckInTarget(null)}
       />
     </div>
   );

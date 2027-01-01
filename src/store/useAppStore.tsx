@@ -111,6 +111,14 @@ interface StoreContextValue {
   addHabit: (space: DomainSpace, data: Omit<Habit, 'id' | 'space' | 'createdAt' | 'completedDates'>) => Habit;
   updateHabit: (space: DomainSpace, id: string, patch: Partial<Habit>) => void;
   toggleHabitDate: (space: DomainSpace, id: string, dateKey: string) => void;
+  logHabitProgress: (
+    space: DomainSpace,
+    id: string,
+    dateKey: string,
+    value: number,
+    unit: string,
+    note?: string
+  ) => void;
   deleteHabit: (space: DomainSpace, id: string) => void;
 
   // Projects
@@ -968,6 +976,35 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [mutateSpace]
   );
 
+  const logHabitProgress = useCallback(
+    (space: DomainSpace, id: string, dateKey: string, value: number, unit: string, note?: string) => {
+      mutateSpace(space, (prev) => ({
+        ...prev,
+        habits: prev.habits.map((h) => {
+          if (h.id !== id) return h;
+          const nextDates = h.completedDates.includes(dateKey)
+            ? h.completedDates
+            : [...h.completedDates, dateKey].sort();
+          return {
+            ...h,
+            unit: h.unit || unit,
+            completedDates: nextDates,
+            logsByDate: {
+              ...h.logsByDate,
+              [dateKey]: {
+                value,
+                unit,
+                note: note?.trim() || undefined,
+                loggedAt: new Date().toISOString(),
+              },
+            },
+          };
+        }),
+      }));
+    },
+    [mutateSpace]
+  );
+
   const deleteHabit = useCallback(
     (space: DomainSpace, id: string) => {
       const existing = (space === 'work' ? state.work.habits : state.personal.habits).find((h) => h.id === id);
@@ -1411,6 +1448,7 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       addHabit,
       updateHabit,
       toggleHabitDate,
+      logHabitProgress,
       deleteHabit,
       addProject,
       updateProject,
@@ -1487,6 +1525,7 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       addHabit,
       updateHabit,
       toggleHabitDate,
+      logHabitProgress,
       deleteHabit,
       addProject,
       updateProject,

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'redemption-2027-v10';
+const CACHE_NAME = 'redemption-2027-v11';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {

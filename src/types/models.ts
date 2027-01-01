@@ -155,6 +155,13 @@ export interface Goal {
   createdAt: string;
 }
 
+export interface HabitEntryLog {
+  value: number;
+  unit: string;
+  note?: string;
+  loggedAt: string;
+}
+
 export interface Habit {
   id: string;
   space: DomainSpace;
@@ -162,9 +169,11 @@ export interface Habit {
   categoryId: string;
   frequency: 'daily' | 'weekdays' | 'custom';
   targetDaysPerWeek: number;
+  unit?: string;
   cue?: string;
   archived?: boolean;
   completedDates: string[];
+  logsByDate?: Record<string, HabitEntryLog>;
   createdAt: string;
 }
 

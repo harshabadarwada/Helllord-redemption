@@ -17,6 +17,12 @@ export const RunTrackerCard: React.FC = () => {
   const [duration, setDuration] = useState('');
   const [date, setDate] = useState(toDateKey());
   const [notes, setNotes] = useState('');
+  const [lastVerdict, setLastVerdict] = useState<{
+    lower: boolean;
+    headline: string;
+    message: string;
+    suggestion: string;
+  } | null>(null);
 
   React.useEffect(() => {
     setDistance(String(stats.nextTargetKm));
@@ -38,11 +44,30 @@ export const RunTrackerCard: React.FC = () => {
       notes: notes.trim() || undefined,
     });
     const xpGain = Math.round(25 + enteredKm * 15);
-    if (isBeatTarget) {
-      notify(`[ SYSTEM ] +${xpGain} XP · Target beaten! Next: ${Math.round((enteredKm + increment) * 100) / 100} km`);
-    } else if (isBelowFloor) {
-      notify(`[ SYSTEM ] +${xpGain} XP · Logged (below floor — climb back next run!)`);
+    const nextGoal = Math.round((Math.max(enteredKm, stats.lastRun?.distanceKm ?? enteredKm) + increment) * 100) / 100;
+    if (isBelowFloor && stats.lastRun) {
+      setLastVerdict({
+        lower: true,
+        headline: `RECOVERY RUN (${enteredKm} km vs ${stats.lastRun.distanceKm} km floor)`,
+        message: 'Showing up still beats zero! You stayed in motion today — no shame in a lighter day.',
+        suggestion: `Next run: start 20% slower for the first 3 minutes, hydrate early, and reclaim ${stats.lastRun.distanceKm}–${nextGoal} km.`,
+      });
+      notify(`[ SYSTEM ] +${xpGain} XP · Recovery run logged`);
+    } else if (isBeatTarget) {
+      setLastVerdict({
+        lower: false,
+        headline: `NEW FLOOR UNLOCKED (${enteredKm} km)`,
+        message: 'Strong climb! You pushed past your target and gained permanent agility XP.',
+        suggestion: `Next run target is now locked at ${nextGoal} km (+${increment} km — no decrease!).`,
+      });
+      notify(`[ SYSTEM ] +${xpGain} XP · Target beaten! Next: ${nextGoal} km`);
     } else {
+      setLastVerdict({
+        lower: false,
+        headline: `SOLID RUN (${enteredKm} km)`,
+        message: 'Floor respected and endurance banked.',
+        suggestion: `Push just +${increment} km next time to hit ${nextGoal} km.`,
+      });
       notify(`[ SYSTEM ] +${xpGain} XP · Run logged`);
     }
     setDuration('');
@@ -268,6 +293,26 @@ export const RunTrackerCard: React.FC = () => {
           className="field text-[13px]"
         />
       </form>
+
+      {/* Persistent post-log System Coach motivation & suggestion */}
+      {lastVerdict && (
+        <div
+          className="space-y-1.5 rounded-xl border p-4"
+          style={{
+            borderColor: lastVerdict.lower ? 'rgba(212,123,123,0.4)' : accent,
+            backgroundColor: lastVerdict.lower ? 'rgba(212,123,123,0.1)' : 'rgba(56,189,248,0.1)',
+          }}
+        >
+          <div
+            className="text-[10.5px] font-bold tracking-[0.12em] uppercase"
+            style={{ color: lastVerdict.lower ? '#E49595' : accent }}
+          >
+            [ SYSTEM COACH · {lastVerdict.headline} ]
+          </div>
+          <p className="text-[13.5px] font-medium text-[#F4F4F5]">{lastVerdict.message}</p>
+          <p className="text-[12.5px] text-[#D4D4D8]">{lastVerdict.suggestion}</p>
+        </div>
+      )}
 
       {/* Recent Runs History */}
       {stats.recentSorted.length > 0 && (

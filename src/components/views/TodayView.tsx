@@ -34,6 +34,8 @@ import { EndOfDayCard } from '../daily/EndOfDayCard';
 import { Sheet } from '../ui/Sheet';
 import { WeeklySlotsSheet } from '../calendar/WeeklySlotsSheet';
 import { DaySlotOverrideSheet } from '../calendar/DaySlotOverrideSheet';
+import { ActivityCheckInModal } from '../coach/ActivityCheckInModal';
+import type { Habit } from '../../types/models';
 
 interface TodayViewProps {
   space: DomainSpace;
@@ -49,7 +51,6 @@ export const TodayView: React.FC<TodayViewProps> = ({ space, onNavigateTab }) =>
     toggleTask,
     updateTask,
     deleteTask,
-    toggleHabitDate,
     upsertBodyLog,
     notify,
   } = useAppStore();
@@ -62,6 +63,7 @@ export const TodayView: React.FC<TodayViewProps> = ({ space, onNavigateTab }) =>
   const [bodySheetOpen, setBodySheetOpen] = useState(false);
   const [slotsOpen, setSlotsOpen] = useState(false);
   const [adjustingSlot, setAdjustingSlot] = useState<ResolvedSlot | null>(null);
+  const [checkInHabit, setCheckInHabit] = useState<Habit | null>(null);
 
   const data = getSpaceData(space);
   const accent = getAccentColor(space);
@@ -348,7 +350,7 @@ export const TodayView: React.FC<TodayViewProps> = ({ space, onNavigateTab }) =>
                 <button
                   key={h.id}
                   type="button"
-                  onClick={() => toggleHabitDate(space, h.id, selectedDate)}
+                  onClick={() => setCheckInHabit(h)}
                   className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] font-medium transition active:scale-[0.97] ${
                     done
                       ? 'border-transparent text-[#09090B]'
@@ -358,6 +360,11 @@ export const TodayView: React.FC<TodayViewProps> = ({ space, onNavigateTab }) =>
                 >
                   {done && <Check className="animate-check h-3.5 w-3.5 stroke-[2.6]" />}
                   <span>{h.name}</span>
+                  {h.logsByDate?.[selectedDate] && (
+                    <span className="tabular text-[11px] opacity-80">
+                      {h.logsByDate[selectedDate].value}{h.logsByDate[selectedDate].unit}
+                    </span>
+                  )}
                   {streak > 0 && (
                     <span
                       className={`tabular inline-flex items-center gap-0.5 text-[11px] ${
@@ -596,6 +603,13 @@ export const TodayView: React.FC<TodayViewProps> = ({ space, onNavigateTab }) =>
         slot={adjustingSlot}
         onClose={() => setAdjustingSlot(null)}
         onOpenTemplateEditor={() => setSlotsOpen(true)}
+      />
+
+      <ActivityCheckInModal
+        habit={checkInHabit}
+        space={space}
+        dateKey={selectedDate}
+        onClose={() => setCheckInHabit(null)}
       />
     </div>
   );
